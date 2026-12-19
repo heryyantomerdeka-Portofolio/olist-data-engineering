@@ -239,3 +239,157 @@ Although a Spark Master and Worker are included in the Docker infrastructure, th
 **Project:** Olist E-Commerce Data Engineering Platform  
 **Architecture:** Medallion Architecture (Bronze → Silver → Gold)  
 **Focus:** Data Engineering, Data Quality, Data Modeling, and Data Warehousing
+
+## How to Run the Project
+
+This section explains how to set up and run the Olist Data Engineering pipeline locally using Docker Compose.
+
+### 1. Prerequisites
+
+Make sure the following tools are installed:
+
+- Docker Desktop
+- Docker Compose
+- Git
+- Google Cloud account (optional, required only for BigQuery integration)
+
+### 2. Clone the Repository
+
+```bash
+git clone https://github.com/heryyantomerdeka-Portofolio/olist-data-engineering.git
+cd olist-data-engineering
+```
+
+### 3. Configure Environment Variables
+
+Create a `.env` file in the project root directory.
+
+Use the following template and adjust the values according to your local environment:
+
+```env
+POSTGRES_HOST=postgres
+POSTGRES_PORT=5432
+POSTGRES_DB=your_database
+POSTGRES_USER=your_username
+POSTGRES_PASSWORD=change_me
+
+AIRFLOW_UID=50000
+FERNET_KEY=your_fernet_key
+AIRFLOW_POSTGRES_PASSWORD=change_me
+AIRFLOW_API_SECRET_KEY=change_me
+AIRFLOW_JWT_SECRET=change_me
+AIRFLOW_ADMIN_PASSWORD=change_me
+
+JUPYTER_TOKEN=change_me
+```
+
+**Important:** Never commit your `.env` file or expose credentials in a public repository.
+
+### 4. Prepare the Source Dataset
+
+Download the Olist Brazilian E-Commerce dataset and place the CSV files in the appropriate local data directory.
+
+The dataset contains nine source tables used by the pipeline.
+
+Ensure the dataset directory matches the volume mappings and file paths configured in the project.
+
+### 5. Start the Docker Environment
+
+Build and start the services:
+
+```bash
+docker compose up -d --build
+```
+
+Check the running containers:
+
+```bash
+docker compose ps
+```
+
+View service logs when necessary:
+
+```bash
+docker compose logs -f
+```
+
+### 6. Access the Development Environment
+
+Once the services are running, access the available interfaces:
+
+- Apache Airflow: `http://localhost:8080`
+- JupyterLab: `http://localhost:8888`
+
+Use the credentials and access tokens configured in your `.env` file.
+
+### 7. Run the Data Pipeline
+
+The pipeline follows the Medallion Architecture:
+
+**Bronze Layer**
+- Ingest the original Olist source data.
+- Store the raw datasets.
+- Validate the ingested records.
+
+Notebook: `notebooks/01_bronze_ingestion.ipynb`
+
+**Silver Layer**
+- Clean and standardize the source datasets.
+- Handle data quality issues.
+- Validate data consistency and referential integrity.
+
+Notebook: `notebooks/02_silver_transformation.ipynb`
+
+**Gold Layer**
+- Build analytical datasets.
+- Create fact and dimension tables.
+- Generate business-level aggregations.
+- Validate analytical outputs.
+
+Notebook: `notebooks/03_gold_analytics.ipynb`
+
+The notebooks can be executed through JupyterLab. The project also includes Python scripts and an Airflow DAG for pipeline processing and orchestration.
+
+### 8. Validate the Results
+
+Run the available validation scripts to check data quality and analytical consistency.
+
+```bash
+python scripts/bronze/validate_bronze.py
+python scripts/data_quality/gold_data_quality.py
+python scripts/analysis/validate_gold_referential_integrity.py
+python scripts/analysis/validate_revenue_reconciliation.py
+```
+
+Run these scripts in an environment where their required dependencies, Spark configuration, and data paths are available.
+
+### 9. BigQuery Integration (Optional)
+
+The Gold datasets can be published to Google BigQuery.
+
+The target dataset used in this project is:
+
+- Dataset: `olist_gold`
+- Region: `asia-southeast2`
+
+Configure Google Cloud authentication and the required project settings before running the BigQuery publishing process.
+
+### 10. Stop the Environment
+
+To stop the Docker services:
+
+```bash
+docker compose down
+```
+
+To stop the services and remove their containers and associated Compose networks:
+
+```bash
+docker compose down
+```
+
+To remove persistent volumes as well, use `docker compose down -v` only when you intentionally want to delete the stored database data.
+
+---
+
+**Note:** The project was developed and validated in a local Docker-based environment. Spark processing runs in local mode inside the Spark Master container rather than on a distributed Spark cluster. Some configuration, credentials, dataset paths, and cloud settings may need to be adjusted when reproducing the project on another machine.
